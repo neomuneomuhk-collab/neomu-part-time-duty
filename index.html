@@ -1,1334 +1,341 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>neomu neomu Part time 報更登記</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --neomu-bg: #fbf7ef;
-      --neomu-card: #fffdf8;
-      --neomu-border: #e3d5be;
-      --neomu-ink: #4a3525;
-      --neomu-muted: #7c634d;
-      --neomu-butter: #f7e39c;
-      --neomu-espresso: #6b4c35;
+      --bg: #fbf6ea;
+      --card: #fffdf7;
+      --brown: #5c4033;
+      --brown-soft: #8c6d5a;
+      --border: #e5d8be;
+      --janis: #d9822b;
+      --marcus: #3b7a6b;
+      --confirmed: #5c4033;
     }
+    * { box-sizing: border-box; }
     body {
-      font-family: 'Noto Sans HK', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--neomu-bg);
-      color: var(--neomu-ink);
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--brown);
+      padding: 20px;
     }
-    .calendar-cell {
-      min-height: 92px;
+    .wrap { max-width: 820px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
     }
-    @media (min-width: 768px) {
-      .calendar-cell {
-        min-height: 112px;
-      }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    .sub { color: var(--brown-soft); font-size: 14px; margin: 0 0 16px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+    select, input, button {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--brown);
     }
+    button.primary {
+      background: var(--brown);
+      color: #fffdf7;
+      border-color: var(--brown);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.tab.active { background: #efe4c8; font-weight: 700; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+    .dow { text-align: center; font-size: 12px; color: var(--brown-soft); padding: 4px 0; }
+    .day {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-height: 76px;
+      padding: 8px;
+      background: #fff;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .day.empty { background: transparent; border-color: transparent; cursor: default; }
+    .day.selected { outline: 2px solid var(--brown); background: #f7ebd2; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      color: #fff;
+      margin-top: 4px;
+    }
+    .b-janis { background: var(--janis); }
+    .b-marcus { background: var(--marcus); }
+    .b-conf { background: var(--confirmed); }
+    .msg { font-size: 14px; margin-top: 10px; color: var(--marcus); min-height: 20px; }
+    .hidden { display: none; }
   </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-[#f7e39c] selection:text-[#4a3525]">
-  <!-- 頂部導覽列 -->
-  <header class="sticky top-0 z-30 bg-[#fffdf8]/95 backdrop-blur border-b border-[#e3d5be]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-[#6b4c35] text-[#f7e39c] flex items-center justify-center font-bold text-lg shadow-sm border border-[#4a3525]/20">
-          n
-        </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-[#4a3525]">neomu neomu Part time 報更登記</h1>
-          <p class="text-xs text-[#7c634d]">固定更期 <span class="font-semibold text-[#4a3525]">12:00–7:30 PM</span>・私隱報更與官方更期發佈</p>
-        </div>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>neomu neomu Part time 報更登記</h1>
+      <p class="sub">固定更期：12:00–7:30 PM｜只顯示你已揀選嘅日期或已確認更期</p>
+      <div class="row">
+        <button class="tab active" id="tabStaff">兼職報更</button>
+        <button class="tab" id="tabPublished">已確認更期表</button>
+        <button class="tab" id="tabAdmin">老闆後台</button>
+        <input type="month" id="monthInput" value="2027-01" />
       </div>
-
-      <!-- 雙模式 Tab -->
-      <nav class="flex p-1 bg-[#f4ebd9] rounded-xl border border-[#e3d5be] self-start sm:self-auto" aria-label="模式切換">
-        <button
-          id="tabStaff"
-          type="button"
-          class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-[#6b4c35] text-[#fffdf8] shadow-sm"
-        >
-          <span>兼職報更</span>
-          <span class="text-[11px] px-1.5 py-0.5 rounded-md bg-[#f7e39c] text-[#4a3525]">員工端</span>
-        </button>
-        <button
-          id="tabAdmin"
-          type="button"
-          class="px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 text-[#6b4c35] hover:bg-[#fffdf8]/70"
-        >
-          <span>老闆後台</span>
-          <span id="adminLockBadge" class="text-[11px] px-1.5 py-0.5 rounded-md bg-[#e3d5be] text-[#4a3525]">PIN</span>
-        </button>
-      </nav>
     </div>
-  </header>
 
-  <!-- 提示訊息列 -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <!-- 月份控制列 -->
-    <section class="bg-[#fffdf8] rounded-2xl border border-[#e3d5be] p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-        <button id="prevMonthBtn" type="button" class="p-2.5 rounded-xl border border-[#e3d5be] bg-[#fbf7ef] hover:bg-[#f7e39c]/60 active:scale-95 transition" title="上一個月">
-          <svg class="w-5 h-5 text-[#4a3525]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-        </button>
-        <div class="min-w-[165px] text-center sm:text-left">
-          <div class="flex items-center justify-center sm:justify-start gap-2">
-            <span id="currentMonthTitle" class="text-xl font-bold text-[#4a3525]">2027年1月</span>
-            <span id="releaseStatusPill" class="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-[#f4ebd9] text-[#7c634d] border border-[#e3d5be]">未發佈</span>
-          </div>
-          <div id="currentMonthHint" class="text-xs text-[#7c634d]">每人固定 12:00–7:30 PM，點擊日期即可報更</div>
-        </div>
-        <button id="nextMonthBtn" type="button" class="p-2.5 rounded-xl border border-[#e3d5be] bg-[#fbf7ef] hover:bg-[#f7e39c]/60 active:scale-95 transition" title="下一個月">
-          <svg class="w-5 h-5 text-[#4a3525]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-        </button>
-        <button id="jumpDec2026Btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#f7e39c] text-[#4a3525] border border-[#e3d5be] hover:bg-[#f2d879] transition">
-          2026年12月（已發佈示範）
-        </button>
-        <button id="jumpJan2027Btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#fbf7ef] text-[#6b4c35] border border-[#e3d5be] hover:bg-[#f4ebd9] transition">
-          跳至 2027年1月
-        </button>
+    <!-- 兼職報更 -->
+    <div class="card" id="panelStaff">
+      <div class="row">
+        <label>選擇姓名：</label>
+        <select id="staffSelect">
+          <option value="Janis">Janis</option>
+          <option value="Marcus">Marcus</option>
+        </select>
+        <button id="reloadStaffBtn">載入我嘅紀錄</button>
+        <button class="primary" id="submitBtn">提交報更</button>
       </div>
+      <div class="grid" id="staffCalendar"></div>
+      <div class="msg" id="staffMsg"></div>
+    </div>
 
-      <!-- 員工顏色圖例（僅管理員模式顯示全部，員工端只顯示私隱提示） -->
-      <div id="legendContainer" class="flex flex-wrap items-center gap-2"></div>
-    </section>
+    <!-- 已確認更期表 -->
+    <div class="card hidden" id="panelPublished">
+      <p class="sub">老闆確認後發佈嘅更期表（12:00–7:30 PM）</p>
+      <div class="grid" id="publishedCalendar"></div>
+      <div class="msg" id="pubMsg"></div>
+    </div>
 
-    <!-- ==================== 兼職報更模式（員工端） ==================== -->
-    <section id="staffView" class="space-y-6">
-      <!-- 子分頁：填寫報更 vs 已確認更期表 -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="inline-flex p-1 rounded-xl bg-[#f4ebd9] border border-[#e3d5be]">
-          <button id="staffSubTabSubmit" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-[#fffdf8] text-[#4a3525] shadow-sm transition">
-            填寫報更（只限本人）
-          </button>
-          <button id="staffSubTabReleased" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold text-[#7c634d] hover:text-[#4a3525] transition">
-            已確認更期表
-          </button>
-        </div>
-        <div class="text-xs text-[#7c634d] bg-[#fffdf8] px-3 py-1.5 rounded-xl border border-[#e3d5be]">
-          私隱保護：你只能看見自己已揀嘅日期，唔會見到其他同事嘅報更。
-        </div>
+    <!-- 老闆後台 -->
+    <div class="card hidden" id="panelAdmin">
+      <div class="row" id="pinRow">
+        <input type="password" id="pinInput" placeholder="輸入後台 PIN" maxlength="8" />
+        <button class="primary" id="unlockBtn">解鎖後台</button>
       </div>
-
-      <!-- 員工端：填寫報更視圖 -->
-      <div id="staffSubmitPane" class="space-y-6">
-        <div class="bg-[#fffdf8] rounded-2xl border border-[#e3d5be] p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div class="space-y-2 flex-1">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-[#7c634d]">
-              第一步：揀選你嘅名字
-            </label>
-            <div id="staffSelector" class="flex flex-wrap gap-2.5"></div>
-          </div>
-
-          <form id="staffQuickAddForm" class="flex items-center gap-2 lg:self-end">
-            <input id="staffNewNameInput" type="text" placeholder="新兼職名字" class="px-3 py-2 rounded-xl border border-[#e3d5be] bg-[#fbf7ef] text-sm text-[#4a3525] focus:outline-none focus:ring-2 focus:ring-[#6b4c35]" />
-            <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#f4ebd9] hover:bg-[#f7e39c] text-[#4a3525] border border-[#e3d5be] text-xs font-semibold transition shrink-0">
-              + 新增名字
-            </button>
-          </form>
+      <div id="adminWorkspace" class="hidden">
+        <div class="row">
+          <span class="badge b-janis">Janis</span>
+          <span class="badge b-marcus">Marcus</span>
+          <button class="primary" id="publishBtn">確認並發佈更期表</button>
         </div>
-
-        <div id="staffSubmissionBanner" class="hidden rounded-2xl border border-emerald-300 bg-emerald-50/90 px-4 py-3 text-sm text-emerald-900 flex items-center justify-between gap-3">
-          <span id="staffSubmissionBannerText">已提交報更紀錄。</span>
-          <button id="dismissBannerBtn" type="button" class="text-xs font-semibold underline">關閉</button>
-        </div>
-
-        <!-- 員工私隱月曆 -->
-        <div class="bg-[#fffdf8] rounded-2xl border border-[#e3d5be] shadow-sm overflow-hidden">
-          <div class="grid grid-cols-7 bg-[#f4ebd9] border-b border-[#e3d5be] text-center text-xs sm:text-sm font-semibold text-[#4a3525]">
-            <div class="py-3 text-[#9a3412]">週日</div>
-            <div class="py-3">週一</div>
-            <div class="py-3">週二</div>
-            <div class="py-3">週三</div>
-            <div class="py-3">週四</div>
-            <div class="py-3">週五</div>
-            <div class="py-3 text-[#6b4c35]">週六</div>
-          </div>
-          <div id="staffCalendarGrid" class="grid grid-cols-7 divide-x divide-y divide-[#e3d5be]"></div>
-        </div>
-
-        <!-- 底部：本人已揀清單 + 提交 -->
-        <div class="bg-[#fffdf8] rounded-2xl border border-[#e3d5be] p-5 shadow-sm space-y-4">
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#f0e6d2] pb-4">
-            <div>
-              <h2 class="text-base font-bold text-[#4a3525]">
-                <span id="staffSummaryName" class="underline decoration-[#f7e39c] decoration-4">Janis</span> 本月已揀可上班日期（12:00–7:30 PM）
-              </h2>
-              <p id="staffLastSubmittedLabel" class="text-xs text-[#7c634d] mt-0.5">尚未提交本月報更</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-3">
-              <div class="px-4 py-2 rounded-xl bg-[#fbf7ef] border border-[#e3d5be] text-right">
-                <div class="text-[11px] text-[#7c634d]">已揀日數</div>
-                <div id="staffSummaryDays" class="text-base font-bold text-[#4a3525]">0 日</div>
-              </div>
-              <div id="staffHoursBox" class="hidden px-4 py-2 rounded-xl bg-[#fbf7ef] border border-[#e3d5be] text-right">
-                <div class="text-[11px] text-[#7c634d]">參考時數／薪金</div>
-                <div id="staffSummaryHoursPay" class="text-sm font-bold text-[#4a3525]">0 hr / $0</div>
-              </div>
-              <button id="submitStaffBtn" type="button" class="px-6 py-3 rounded-xl bg-[#6b4c35] hover:bg-[#523927] active:scale-[0.99] text-[#fffdf8] font-semibold text-sm shadow-sm transition">
-                提交報更
-              </button>
-            </div>
-          </div>
-
-          <div id="staffSelectedList" class="flex flex-wrap gap-2"></div>
-        </div>
+        <p class="sub">點擊日期可切換 Janis / Marcus 已確認更期（底色亦會顯示兼職已提交日子）</p>
+        <div class="grid" id="adminCalendar"></div>
+        <div class="msg" id="adminMsg"></div>
       </div>
-
-      <!-- 員工端：已確認更期表視圖 -->
-      <div id="staffReleasedPane" class="hidden space-y-4">
-        <div id="releasedEmptyState" class="bg-[#fffdf8] rounded-2xl border border-[#e3d5be] p-8 text-center space-y-2 shadow-sm">
-          <div class="inline-flex w-12 h-12 rounded-2xl bg-[#f7e39c] text-[#4a3525] items-center justify-center font-bold text-xl">更</div>
-          <h3 class="text-lg font-bold text-[#4a3525]">本月更期表尚未發佈</h3>
-          <p class="text-sm text-[#7c634d] max-w-md mx-auto">
-            老闆仍在確認排班中。發佈後，你就可以喺度睇到正式更期表（可先按上方「2026年12月（已發佈示範）」試睇）。
-          </p>
-        </div>
-
-        <div id="releasedCalendarCard" class="hidden bg-[#fffdf8] rounded-2xl border border-[#e3d5be] shadow-sm overflow-hidden">
-          <div class="px-5 py-4 bg-[#f7e39c]/45 border-b border-[#e3d5be] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-              <h3 class="text-base font-bold text-[#4a3525]">官方已確認更期表（12:00–7:30 PM）</h3>
-              <p id="releasedAtLabel" class="text-xs text-[#7c634d]">已由老闆確認發佈</p>
-            </div>
-            <div id="releasedLegend" class="flex flex-wrap gap-2"></div>
-          </div>
-          <div class="grid grid-cols-7 bg-[#f4ebd9] border-b border-[#e3d5be] text-center text-xs sm:text-sm font-semibold text-[#4a3525]">
-            <div class="py-3 text-[#9a3412]">週日</div>
-            <div class="py-3">週一</div>
-            <div class="py-3">週二</div>
-            <div class="py-3">週三</div>
-            <div class="py-3">週四</div>
-            <div class="py-3">週五</div>
-            <div class="py-3 text-[#6b4c35]">週六</div>
-          </div>
-          <div id="releasedCalendarGrid" class="grid grid-cols-7 divide-x divide-y divide-[#e3d5be]"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== 老闆後台（PIN 鎖定 + 確認與發佈） ==================== -->
-    <section id="adminView" class="hidden space-y-6">
-      <!-- PIN 驗證畫面 -->
-      <div id="adminLockCard" class="max-w-md mx-auto bg-[#fffdf8] rounded-2xl border border-[#e3d5be] p-6 shadow-sm space-y-4">
-        <div class="space-y-1">
-          <h2 class="text-lg font-bold text-[#4a3525]">老闆後台驗證</h2>
-          <p class="text-xs text-[#7c634d]">請輸入管理員 PIN（預設為 <span class="font-semibold text-[#4a3525]">2026</span>，屬前端示範保護，可於後台設定修改）。</p>
-        </div>
-        <form id="pinLoginForm" class="flex gap-2">
-          <input id="pinInput" type="password" inputmode="numeric" maxlength="12" placeholder="輸入 PIN" class="flex-1 px-4 py-2.5 rounded-xl border border-[#e3d5be] bg-[#fbf7ef] text-sm font-semibold tracking-widest focus:outline-none focus:ring-2 focus:ring-[#6b4c35]" />
-          <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#6b4c35] hover:bg-[#523927] text-[#fffdf8] text-sm font-semibold transition">
-            解鎖
-          </button>
-        </form>
-        <p id="pinErrorText" class="hidden text-xs font-semibold text-rose-700">PIN 唔啱，請再試一次。</p>
-      </div>
-
-      <!-- 解鎖後後台內容 -->
-      <div id="adminDashboard" class="hidden space-y-6">
-        <!-- 發佈控制橫幅 -->
-        <div class="bg-[#fffdf8] rounded-2xl border border-[#e3d5be] p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <h2 class="text-base font-bold text-[#4a3525]">更期確認與發佈狀態</h2>
-              <span id="adminReleaseBadge" class="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-[#f4ebd9] text-[#7c634d]">未發佈</span>
-            </div>
-            <p id="adminReleaseMeta" class="text-xs text-[#7c634d]">確認左邊／下方更期後，按「確認並發佈更期表」即可讓兼職喺「已確認更期表」睇到。</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="copySubmissionsFromDraftBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#f7e39c] text-[#4a3525] border border-[#e3d5be] hover:bg-[#f2d879] transition">
-              一鍵帶入員工報更作確認
-            </button>
-            <button id="confirmReleaseBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#6b4c35] text-[#fffdf8] hover:bg-[#523927] transition">
-              確認並發佈更期表
-            </button>
-            <button id="unreleaseBtn" type="button" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-[#fbf7ef] text-[#7c634d] border border-[#e3d5be] hover:bg-[#f4ebd9] transition">
-              取消發佈
-            </button>
-            <button id="lockAdminBtn" type="button" class="px-3 py-2.5 rounded-xl text-xs font-semibold text-[#6b4c35] hover:underline">
-              鎖定後台
-            </button>
-          </div>
-        </div>
-
-        <!-- 統計卡片 -->
-        <div id="adminSummaryCards" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="bg-[#fffdf8] rounded-2xl border border-[#e3d5be] p-4 shadow-sm">
-            <div class="text-xs text-[#7c634d]">本月已提交報更人次</div>
-            <div id="adminSubCount" class="text-2xl font-bold text-[#4a3525] mt-1">0</div>
-          </div>
-          <div class="bg-[#fffdf8] rounded-2xl border border-[#e3d5be] p-4 shadow-sm">
-            <div class="text-xs text-[#7c634d]">本月已確認更期人次</div>
-            <div id="adminConfCount" class="text-2xl font-bold text-[#6b4c35] mt-1">0</div>
-          </div>
-          <div id="adminHoursPayCard" class="hidden bg-[#fffdf8] rounded-2xl border border-[#e3d5be] p-4 shadow-sm">
-            <div class="text-xs text-[#7c634d]">參考總時數／薪金（$60/hr）</div>
-            <div id="adminHoursPayValue" class="text-lg font-bold text-[#4a3525] mt-1">0 hr / $0</div>
-          </div>
-        </div>
-
-        <!-- 篩選與匯出工具 -->
-        <div class="bg-[#fffdf8] rounded-2xl border border-[#e3d5be] p-4 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-semibold text-[#7c634d]">篩選員工：</span>
-            <div id="adminFilterButtons" class="flex flex-wrap gap-1.5"></div>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="copyChineseReportBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#4a3525] text-[#fffdf8] hover:bg-[#352519] transition">
-              複製繁體中文清單
-            </button>
-            <button id="exportCsvBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#fbf7ef] text-[#4a3525] border border-[#e3d5be] hover:bg-[#f4ebd9] transition">
-              匯出 CSV
-            </button>
-            <button id="exportJsonBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#fbf7ef] text-[#4a3525] border border-[#e3d5be] hover:bg-[#f4ebd9] transition">
-              匯出 JSON 備份
-            </button>
-            <label class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#fbf7ef] text-[#4a3525] border border-[#e3d5be] hover:bg-[#f4ebd9] transition cursor-pointer">
-              匯入 JSON
-              <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
-            </label>
-            <button id="resetDemoBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">
-              重設示範資料
-            </button>
-          </div>
-        </div>
-
-        <!-- 多色月曆 + 右側指派面板 -->
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          <div class="xl:col-span-8 bg-[#fffdf8] rounded-2xl border border-[#e3d5be] shadow-sm overflow-hidden">
-            <div class="px-4 py-2.5 bg-[#fbf7ef] border-b border-[#e3d5be] flex flex-wrap items-center justify-between gap-2 text-xs text-[#7c634d]">
-              <span>實心色塊 = 已確認更期｜虛線／淺色標籤 = 員工已報更（未確認）</span>
-              <span>固定 12:00–7:30 PM</span>
-            </div>
-            <div class="grid grid-cols-7 bg-[#f4ebd9] border-b border-[#e3d5be] text-center text-xs sm:text-sm font-semibold text-[#4a3525]">
-              <div class="py-3 text-[#9a3412]">週日</div>
-              <div class="py-3">週一</div>
-              <div class="py-3">週二</div>
-              <div class="py-3">週三</div>
-              <div class="py-3">週四</div>
-              <div class="py-3">週五</div>
-              <div class="py-3 text-[#6b4c35]">週六</div>
-            </div>
-            <div id="adminCalendarGrid" class="grid grid-cols-7 divide-x divide-y divide-[#e3d5be]"></div>
-          </div>
-
-          <div class="xl:col-span-4 space-y-6">
-            <div class="bg-[#fffdf8] rounded-2xl border border-[#e3d5be] p-5 shadow-sm space-y-3">
-              <div class="flex items-center justify-between">
-                <h3 id="selectedDateTitle" class="text-base font-bold text-[#4a3525]">請點擊日期安排更期</h3>
-                <span id="selectedDateBadge" class="text-xs px-2.5 py-1 rounded-full bg-[#f4ebd9] text-[#6b4c35] font-medium">0 人</span>
-              </div>
-              <div id="selectedDatePanel" class="space-y-3 text-sm">
-                <p class="text-xs text-[#7c634d]">點擊左邊月曆任何一日，即可查看員工報更並確認當日更期。</p>
-              </div>
-            </div>
-
-            <div class="bg-[#fffdf8] rounded-2xl border border-[#e3d5be] p-5 shadow-sm">
-              <h3 class="text-base font-bold text-[#4a3525] mb-3">員工報更與已確認統計</h3>
-              <div id="adminStaffStats" class="space-y-3"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 員工顏色與後台設定（含時數／薪金開關、PIN 修改） -->
-        <div class="bg-[#fffdf8] rounded-2xl border border-[#e3d5be] p-5 shadow-sm space-y-5">
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#f0e6d2] pb-4">
-            <div>
-              <h3 class="text-base font-bold text-[#4a3525]">後台設定與員工顏色</h3>
-              <p class="text-xs text-[#7c634d]">預設隱藏時數及薪金計算；如需對數可開啟下方開關。</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-4">
-              <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#4a3525] cursor-pointer">
-                <input id="toggleHoursPayCheckbox" type="checkbox" class="rounded border-[#e3d5be] text-[#6b4c35] focus:ring-[#6b4c35]" />
-                顯示時數及 $60/hr 薪金參考
-              </label>
-              <div class="flex items-center gap-2 text-xs">
-                <span class="text-[#7c634d]">後台 PIN：</span>
-                <input id="settingsPinInput" type="text" maxlength="12" class="w-24 px-2.5 py-1.5 rounded-lg border border-[#e3d5be] bg-[#fbf7ef] font-semibold text-center" />
-                <button id="savePinBtn" type="button" class="px-3 py-1.5 rounded-lg bg-[#6b4c35] text-[#fffdf8] font-semibold">更新</button>
-              </div>
-            </div>
-          </div>
-
-          <form id="addStaffForm" class="flex flex-wrap items-center gap-2.5">
-            <input id="newStaffName" type="text" required placeholder="輸入新兼職名字（例如：Chloe）" class="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl border border-[#e3d5be] bg-[#fbf7ef] text-sm focus:outline-none focus:ring-2 focus:ring-[#6b4c35]" />
-            <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-[#e3d5be] bg-[#fbf7ef] text-xs font-medium text-[#4a3525]">
-              顏色
-              <input id="newStaffColor" type="color" value="#8c6239" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent" />
-            </label>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-[#6b4c35] text-[#fffdf8] text-sm font-semibold hover:bg-[#523927] transition">
-              新增員工
-            </button>
-          </form>
-
-          <div id="staffManagementList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-        </div>
-      </div>
-    </section>
-  </main>
+    </div>
+  </div>
 
   <script>
-    /**
-     * neomu neomu Part time 報更登記
-     * 資料結構預留雲端同步欄位（submissions / confirmed / releases），現階段持久化於 localStorage。
-     */
-    const STORAGE_KEY = 'neomu_neomu_duty_v1';
-    const SHIFT_LABEL = '12:00–7:30 PM';
-    const SHIFT_HOURS = 7.5;
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzspY0eDqrfv-keLPAzYqumlc_FJrKbdE632Cdwgqu8e4bpovSpZ882X_-BUUcGXZRk/exec';
+    const STAFF_LIST = ['Janis', 'Marcus'];
+    const DOW = ['日', '一', '二', '三', '四', '五', '六'];
 
-    const DEFAULT_STATE = {
-      pin: '2026',
-      hourlyRate: 60,
-      showHoursAndPay: false, // 預設隱藏時數及薪金顯示
-      currentYear: 2027,
-      currentMonth: 0, // 0 = 2027年1月
-      activeMode: 'staff', // 'staff' | 'admin'
-      staffSubTab: 'submit', // 'submit' | 'released'
-      activeStaffId: 'janis',
-      adminFilterStaffId: 'ALL',
-      selectedAdminDate: null,
-      staff: [
-        { id: 'janis', name: 'Janis', color: '#7c5838' },
-        { id: 'marcus', name: 'Marcus', color: '#c4832c' },
-      ],
-      // 員工提交嘅可上班日期：YYYY-MM-DD -> [staffId, ...]
-      submissions: {},
-      // 老闆確認後嘅更期：YYYY-MM-DD -> [staffId, ...]
-      confirmed: {
-        '2026-12-04': ['janis'],
-        '2026-12-09': ['janis'],
-        '2026-12-10': ['janis'],
-        '2026-12-12': ['marcus'],
-        '2026-12-14': ['marcus'],
-        '2026-12-16': ['janis'],
-        '2026-12-21': ['janis'],
-        '2026-12-29': ['marcus'],
-        '2026-12-30': ['janis'],
-      },
-      // 每月發佈狀態：'YYYY-MM' -> { released: boolean, releasedAt: string }
-      releases: {
-        '2026-12': { released: true, releasedAt: '2026-12-31 12:00' },
-      },
-      submittedMeta: {}, // `${staffId}_${YYYY-MM}` -> timestamp string
-    };
-
-    let state = loadState();
+    let currentView = 'staff';
+    let selectedStaffDates = new Set();
     let adminUnlocked = false;
-    // 員工端草稿：YYYY-MM-DD -> [staffId, ...]
-    let staffDraft = structuredClone(state.submissions);
+    let adminPin = '';
+    let adminRecords = {};
+    let confirmedDraft = { Janis: new Set(), Marcus: new Set() };
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_STATE);
-        const parsed = JSON.parse(raw);
-        return {
-          ...structuredClone(DEFAULT_STATE),
-          ...parsed,
-          staff: Array.isArray(parsed.staff) && parsed.staff.length ? parsed.staff : structuredClone(DEFAULT_STATE.staff),
-          submissions: parsed.submissions && typeof parsed.submissions === 'object' ? parsed.submissions : {},
-          confirmed: parsed.confirmed && typeof parsed.confirmed === 'object' ? parsed.confirmed : {},
-          releases: parsed.releases && typeof parsed.releases === 'object' ? parsed.releases : {},
-          submittedMeta: parsed.submittedMeta && typeof parsed.submittedMeta === 'object' ? parsed.submittedMeta : {},
-        };
-      } catch (err) {
-        console.error('讀取資料失敗：', err);
-        return structuredClone(DEFAULT_STATE);
-      }
+    const monthInput = document.getElementById('monthInput');
+    const staffSelect = document.getElementById('staffSelect');
+
+    function getMonthKey() { return monthInput.value || '2027-01'; }
+
+    function daysInMonth(monthKey) {
+      const [y, m] = monthKey.split('-').map(Number);
+      return { year: y, month: m, firstDow: new Date(y, m - 1, 1).getDay(), total: new Date(y, m, 0).getDate() };
     }
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (err) {
-        console.error('儲存資料失敗：', err);
-        showToast('儲存失敗，請檢查瀏覽器空間', 'error');
-      }
+    function fmtDate(y, m, d) {
+      return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     }
 
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toastContainer');
-      const el = document.createElement('div');
-      const cls =
-        type === 'error'
-          ? 'bg-rose-700 text-white'
-          : type === 'info'
-          ? 'bg-[#4a3525] text-[#fffdf8]'
-          : 'bg-[#6b4c35] text-[#f7e39c] border border-[#f7e39c]/40';
-      el.className = `${cls} px-4 py-2.5 rounded-xl shadow-lg text-sm font-semibold pointer-events-auto transition-all`;
-      el.textContent = message;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        setTimeout(() => el.remove(), 250);
-      }, 2500);
-    }
-
-    function monthKey(year = state.currentYear, monthIndex = state.currentMonth) {
-      return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
-    }
-
-    function formatDateKey(year, monthIndex, day) {
-      return `${monthKey(year, monthIndex)}-${String(day).padStart(2, '0')}`;
-    }
-
-    function getStaffById(id) {
-      return state.staff.find((s) => s.id === id);
-    }
-
-    function hexToRgba(hex, alpha = 0.16) {
-      const clean = (hex || '#7c5838').replace('#', '');
-      const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
-      const num = parseInt(full, 16);
-      return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
-    }
-
-    function getMonthDates(year, monthIndex) {
-      const firstDay = new Date(year, monthIndex, 1).getDay();
-      const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-      const cells = [];
-      for (let i = 0; i < firstDay; i++) cells.push(null);
-      for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-      while (cells.length % 7 !== 0) cells.push(null);
-      return cells;
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function isMonthReleased() {
-      return Boolean(state.releases[monthKey()]?.released);
-    }
-
-    function renderAll() {
-      const mk = monthKey();
-      const releasedInfo = state.releases[mk];
-      const isReleased = Boolean(releasedInfo?.released);
-
-      document.getElementById('currentMonthTitle').textContent = `${state.currentYear}年${state.currentMonth + 1}月`;
-      const pill = document.getElementById('releaseStatusPill');
-      pill.textContent = isReleased ? '已發佈' : '未發佈';
-      pill.className = isReleased
-        ? 'text-[11px] px-2 py-0.5 rounded-full font-semibold bg-[#f7e39c] text-[#4a3525] border border-[#d6b85c]'
-        : 'text-[11px] px-2 py-0.5 rounded-full font-semibold bg-[#f4ebd9] text-[#7c634d] border border-[#e3d5be]';
-
-      document.getElementById('adminLockBadge').textContent = adminUnlocked ? '已解鎖' : 'PIN';
-
-      const isStaff = state.activeMode === 'staff';
-      document.getElementById('tabStaff').className = isStaff
-        ? 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-[#6b4c35] text-[#fffdf8] shadow-sm'
-        : 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 text-[#6b4c35] hover:bg-[#fffdf8]/70';
-      document.getElementById('tabAdmin').className = !isStaff
-        ? 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-[#6b4c35] text-[#fffdf8] shadow-sm'
-        : 'px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 text-[#6b4c35] hover:bg-[#fffdf8]/70';
-
-      document.getElementById('staffView').classList.toggle('hidden', !isStaff);
-      document.getElementById('adminView').classList.toggle('hidden', isStaff);
-
-      // 圖例：員工端唔顯示其他人顏色，只顯示私隱徽章
-      const legend = document.getElementById('legendContainer');
-      if (isStaff) {
-        legend.innerHTML = `<span class="text-xs font-semibold px-3 py-1 rounded-full bg-[#fbf7ef] border border-[#e3d5be] text-[#7c634d]">私隱模式：只顯示你本人已揀日期</span>`;
-      } else {
-        legend.innerHTML = state.staff
-          .map(
-            (s) => `
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border" style="background:${hexToRgba(s.color, 0.14)};border-color:${hexToRgba(s.color, 0.4)};color:${s.color}">
-              <span class="w-2.5 h-2.5 rounded-full" style="background:${s.color}"></span>
-              ${escapeHtml(s.name)}
-            </span>
-          `
-          )
-          .join('');
-      }
-
-      if (isStaff) {
-        renderStaffMode(isReleased, releasedInfo);
-      } else {
-        renderAdminMode(isReleased, releasedInfo);
-      }
-    }
-
-    // ==================== 員工端 ====================
-    function renderStaffMode(isReleased, releasedInfo) {
-      const isSubmitTab = state.staffSubTab === 'submit';
-      document.getElementById('staffSubTabSubmit').className = isSubmitTab
-        ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-[#fffdf8] text-[#4a3525] shadow-sm transition'
-        : 'px-4 py-2 rounded-lg text-sm font-semibold text-[#7c634d] hover:text-[#4a3525] transition';
-      document.getElementById('staffSubTabReleased').className = !isSubmitTab
-        ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-[#fffdf8] text-[#4a3525] shadow-sm transition'
-        : 'px-4 py-2 rounded-lg text-sm font-semibold text-[#7c634d] hover:text-[#4a3525] transition';
-
-      document.getElementById('staffSubmitPane').classList.toggle('hidden', !isSubmitTab);
-      document.getElementById('staffReleasedPane').classList.toggle('hidden', isSubmitTab);
-
-      if (isSubmitTab) {
-        renderStaffSelector();
-        renderStaffCalendar();
-        renderStaffSummary();
-      } else {
-        renderReleasedCalendar(isReleased, releasedInfo);
-      }
-    }
-
-    function renderStaffSelector() {
-      const wrap = document.getElementById('staffSelector');
-      if (!getStaffById(state.activeStaffId) && state.staff.length) {
-        state.activeStaffId = state.staff[0].id;
-      }
-      wrap.innerHTML = state.staff
-        .map((s) => {
-          const active = s.id === state.activeStaffId;
-          return `
-            <button
-              type="button"
-              data-staff-id="${s.id}"
-              class="staff-pick-btn px-4 py-2 rounded-xl text-sm font-semibold border transition flex items-center gap-2 ${active ? 'text-white shadow-sm' : 'bg-[#fbf7ef] text-[#4a3525] border-[#e3d5be] hover:bg-[#f4ebd9]'}"
-              style="${active ? `background:${s.color};border-color:${s.color};` : ''}"
-            >
-              ${escapeHtml(s.name)}
-            </button>
-          `;
-        })
-        .join('');
-
-      wrap.querySelectorAll('.staff-pick-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.activeStaffId = btn.dataset.staffId;
-          saveState();
-          renderStaffSelector();
-          renderStaffCalendar();
-          renderStaffSummary();
-        });
+    function setTab(view) {
+      currentView = view;
+      ['staff', 'published', 'admin'].forEach(v => {
+        document.getElementById('tab' + v[0].toUpperCase() + v.slice(1)).classList.toggle('active', v === view);
+        document.getElementById('panel' + v[0].toUpperCase() + v.slice(1)).classList.toggle('hidden', v !== view);
       });
+      if (view === 'staff') loadStaffData();
+      if (view === 'published') loadPublishedData();
+      if (view === 'admin' && adminUnlocked) loadAdminData();
+    }
+
+    async function loadStaffData() {
+      const staff = staffSelect.value;
+      const month = getMonthKey();
+      const res = await fetch(`${API_URL}?mode=staff&month=${encodeURIComponent(month)}&staff=${encodeURIComponent(staff)}`);
+      const data = await res.json();
+      selectedStaffDates = new Set(data.submitted_dates || []);
+      renderStaffCalendar();
+      document.getElementById('staffMsg').textContent = `已載入 ${staff}（${month}）已揀 ${selectedStaffDates.size} 日`;
     }
 
     function renderStaffCalendar() {
-      const grid = document.getElementById('staffCalendarGrid');
-      const currentStaff = getStaffById(state.activeStaffId);
-      const cells = getMonthDates(state.currentYear, state.currentMonth);
-
-      grid.innerHTML = cells
-        .map((day) => {
-          if (!day) return `<div class="calendar-cell bg-[#fbf7ef]/60 p-2"></div>`;
-          const key = formatDateKey(state.currentYear, state.currentMonth, day);
-          const list = staffDraft[key] || [];
-          const isMine = currentStaff && list.includes(currentStaff.id);
-          const style =
-            isMine && currentStaff
-              ? `background:${hexToRgba(currentStaff.color, 0.16)};box-shadow:inset 0 0 0 2px ${currentStaff.color};`
-              : '';
-
-          return `
-            <button
-              type="button"
-              data-date-key="${key}"
-              class="calendar-cell text-left p-2 sm:p-2.5 flex flex-col justify-between hover:bg-[#f7e39c]/25 transition focus:outline-none"
-              style="${style}"
-            >
-              <div class="flex items-center justify-between w-full">
-                <span class="text-xs sm:text-sm font-bold text-[#4a3525]">${day}</span>
-                ${
-                  isMine && currentStaff
-                    ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style="background:${currentStaff.color}">已揀</span>`
-                    : `<span class="text-[10px] text-[#a08872] hidden sm:inline">點擊</span>`
-                }
-              </div>
-              <div class="mt-2">
-                ${
-                  isMine
-                    ? `<div class="text-[11px] font-semibold text-[#4a3525] bg-[#f7e39c]/70 px-1.5 py-0.5 rounded-md inline-block">${SHIFT_LABEL}</div>`
-                    : ''
-                }
-              </div>
-            </button>
-          `;
-        })
-        .join('');
-
-      grid.querySelectorAll('[data-date-key]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const key = btn.dataset.dateKey;
-          const sid = state.activeStaffId;
-          if (!sid) return;
-          const arr = new Set(staffDraft[key] || []);
-          if (arr.has(sid)) arr.delete(sid);
-          else arr.add(sid);
-          if (arr.size === 0) delete staffDraft[key];
-          else staffDraft[key] = Array.from(arr);
+      const { year, month, firstDow, total } = daysInMonth(getMonthKey());
+      const el = document.getElementById('staffCalendar');
+      el.innerHTML = DOW.map(d => `<div class="dow">${d}</div>`).join('');
+      for (let i = 0; i < firstDow; i++) el.innerHTML += `<div class="day empty"></div>`;
+      for (let d = 1; d <= total; d++) {
+        const key = fmtDate(year, month, d);
+        const active = selectedStaffDates.has(key);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'day' + (active ? ' selected' : '');
+        btn.innerHTML = `<strong>${d}</strong>${active ? '<span class="badge b-conf">已揀</span>' : ''}`;
+        btn.onclick = () => {
+          if (selectedStaffDates.has(key)) selectedStaffDates.delete(key);
+          else selectedStaffDates.add(key);
           renderStaffCalendar();
-          renderStaffSummary();
-        });
-      });
-    }
-
-    function renderStaffSummary() {
-      const currentStaff = getStaffById(state.activeStaffId);
-      const prefix = `${monthKey()}-`;
-      const dates = Object.entries(staffDraft)
-        .filter(([k, arr]) => k.startsWith(prefix) && currentStaff && arr.includes(currentStaff.id))
-        .map(([k]) => k)
-        .sort();
-
-      document.getElementById('staffSummaryName').textContent = currentStaff ? currentStaff.name : '';
-      document.getElementById('staffSummaryDays').textContent = `${dates.length} 日`;
-
-      const hoursBox = document.getElementById('staffHoursBox');
-      hoursBox.classList.toggle('hidden', !state.showHoursAndPay);
-      if (state.showHoursAndPay) {
-        const hrs = dates.length * SHIFT_HOURS;
-        const pay = hrs * state.hourlyRate;
-        document.getElementById('staffSummaryHoursPay').textContent = `${hrs} hr / $${pay.toLocaleString()}`;
-      }
-
-      const metaKey = `${state.activeStaffId}_${monthKey()}`;
-      const metaLabel = document.getElementById('staffLastSubmittedLabel');
-      metaLabel.textContent = state.submittedMeta[metaKey]
-        ? `上次提交：${state.submittedMeta[metaKey]}`
-        : '尚未提交本月報更';
-
-      const listEl = document.getElementById('staffSelectedList');
-      if (!dates.length) {
-        listEl.innerHTML = `<p class="text-xs text-[#7c634d]">本月尚未揀選任何可上班日期。</p>`;
-        return;
-      }
-
-      listEl.innerHTML = dates
-        .map(
-          (d) => `
-          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#fbf7ef] border border-[#e3d5be] text-xs font-semibold text-[#4a3525]">
-            ${d.slice(5)} <span class="text-[#7c634d]">${SHIFT_LABEL}</span>
-          </span>
-        `
-        )
-        .join('');
-    }
-
-    function renderReleasedCalendar(isReleased, releasedInfo) {
-      const emptyEl = document.getElementById('releasedEmptyState');
-      const cardEl = document.getElementById('releasedCalendarCard');
-      if (!isReleased) {
-        emptyEl.classList.remove('hidden');
-        cardEl.classList.add('hidden');
-        return;
-      }
-      emptyEl.classList.add('hidden');
-      cardEl.classList.remove('hidden');
-
-      document.getElementById('releasedAtLabel').textContent = releasedInfo?.releasedAt
-        ? `已由老闆確認發佈（${releasedInfo.releasedAt}）`
-        : '已由老闆確認發佈';
-
-      document.getElementById('releasedLegend').innerHTML = state.staff
-        .map(
-          (s) => `
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold text-white" style="background:${s.color}">
-            ${escapeHtml(s.name)}
-          </span>
-        `
-        )
-        .join('');
-
-      const grid = document.getElementById('releasedCalendarGrid');
-      const cells = getMonthDates(state.currentYear, state.currentMonth);
-      grid.innerHTML = cells
-        .map((day) => {
-          if (!day) return `<div class="calendar-cell bg-[#fbf7ef]/60 p-2"></div>`;
-          const key = formatDateKey(state.currentYear, state.currentMonth, day);
-          const list = (state.confirmed[key] || []).map(getStaffById).filter(Boolean);
-          return `
-            <div class="calendar-cell p-2 flex flex-col justify-between">
-              <div class="text-xs sm:text-sm font-bold text-[#4a3525]">${day}</div>
-              <div class="space-y-1 mt-1">
-                ${list
-                  .map(
-                    (s) => `
-                  <div class="px-2 py-1 rounded-lg text-[11px] font-semibold text-white truncate" style="background:${s.color}">
-                    ${escapeHtml(s.name)}・${SHIFT_LABEL}
-                  </div>
-                `
-                  )
-                  .join('')}
-              </div>
-            </div>
-          `;
-        })
-        .join('');
-    }
-
-    // ==================== 老闆後台 ====================
-    function renderAdminMode(isReleased, releasedInfo) {
-      const lockCard = document.getElementById('adminLockCard');
-      const dash = document.getElementById('adminDashboard');
-      lockCard.classList.toggle('hidden', adminUnlocked);
-      dash.classList.toggle('hidden', !adminUnlocked);
-      if (!adminUnlocked) return;
-
-      document.getElementById('toggleHoursPayCheckbox').checked = Boolean(state.showHoursAndPay);
-      document.getElementById('settingsPinInput').value = state.pin;
-
-      const badge = document.getElementById('adminReleaseBadge');
-      badge.textContent = isReleased ? '已發佈' : '未發佈';
-      badge.className = isReleased
-        ? 'text-xs px-2.5 py-0.5 rounded-full font-semibold bg-[#f7e39c] text-[#4a3525] border border-[#d6b85c]'
-        : 'text-xs px-2.5 py-0.5 rounded-full font-semibold bg-[#f4ebd9] text-[#7c634d]';
-
-      document.getElementById('adminReleaseMeta').textContent = isReleased
-        ? `此月份已於 ${releasedInfo?.releasedAt || ''} 發佈，兼職可於「已確認更期表」查閱。`
-        : '尚未發佈此月份更期表。確認各日人選後按「確認並發佈更期表」。';
-
-      renderAdminFilters();
-      renderAdminStatsAndCalendar();
-      renderAdminSelectedDatePanel();
-      renderStaffManagement();
-    }
-
-    function renderAdminFilters() {
-      const wrap = document.getElementById('adminFilterButtons');
-      const allBtn = `<button type="button" data-filter="ALL" class="admin-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
-        state.adminFilterStaffId === 'ALL'
-          ? 'bg-[#4a3525] text-[#fffdf8] border-[#4a3525]'
-          : 'bg-[#fbf7ef] text-[#4a3525] border-[#e3d5be]'
-      }">全部員工</button>`;
-      const staffBtns = state.staff
-        .map((s) => {
-          const active = state.adminFilterStaffId === s.id;
-          return `<button type="button" data-filter="${s.id}" class="admin-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
-            active ? 'text-white' : 'bg-[#fbf7ef] text-[#4a3525] border-[#e3d5be]'
-          }" style="${active ? `background:${s.color};border-color:${s.color};` : ''}">${escapeHtml(s.name)}</button>`;
-        })
-        .join('');
-      wrap.innerHTML = allBtn + staffBtns;
-
-      wrap.querySelectorAll('.admin-filter-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.adminFilterStaffId = btn.dataset.filter;
-          saveState();
-          renderAdminFilters();
-          renderAdminStatsAndCalendar();
-        });
-      });
-    }
-
-    function renderAdminStatsAndCalendar() {
-      const prefix = `${monthKey()}-`;
-      let subTotal = 0;
-      let confTotal = 0;
-      const subCountByStaff = Object.fromEntries(state.staff.map((s) => [s.id, 0]));
-      const confCountByStaff = Object.fromEntries(state.staff.map((s) => [s.id, 0]));
-
-      Object.entries(state.submissions).forEach(([k, arr]) => {
-        if (!k.startsWith(prefix)) return;
-        arr.forEach((sid) => {
-          if (subCountByStaff[sid] !== undefined) {
-            subCountByStaff[sid] += 1;
-            if (state.adminFilterStaffId === 'ALL' || state.adminFilterStaffId === sid) subTotal += 1;
-          }
-        });
-      });
-
-      Object.entries(state.confirmed).forEach(([k, arr]) => {
-        if (!k.startsWith(prefix)) return;
-        arr.forEach((sid) => {
-          if (confCountByStaff[sid] !== undefined) {
-            confCountByStaff[sid] += 1;
-            if (state.adminFilterStaffId === 'ALL' || state.adminFilterStaffId === sid) confTotal += 1;
-          }
-        });
-      });
-
-      document.getElementById('adminSubCount').textContent = `${subTotal}`;
-      document.getElementById('adminConfCount').textContent = `${confTotal}`;
-
-      const hpCard = document.getElementById('adminHoursPayCard');
-      hpCard.classList.toggle('hidden', !state.showHoursAndPay);
-      if (state.showHoursAndPay) {
-        const hrs = confTotal * SHIFT_HOURS;
-        const pay = hrs * state.hourlyRate;
-        document.getElementById('adminHoursPayValue').textContent = `${hrs} hr / $${pay.toLocaleString()}`;
-      }
-
-      document.getElementById('adminStaffStats').innerHTML = state.staff
-        .map((s) => {
-          const sc = subCountByStaff[s.id] || 0;
-          const cc = confCountByStaff[s.id] || 0;
-          const extra = state.showHoursAndPay
-            ? `<div class="text-xs font-semibold text-[#6b4c35]">${cc * SHIFT_HOURS} hr・$${(cc * SHIFT_HOURS * state.hourlyRate).toLocaleString()}</div>`
-            : '';
-          return `
-            <div class="flex items-center justify-between p-3 rounded-xl border border-[#e3d5be] bg-[#fbf7ef]">
-              <div class="flex items-center gap-2.5">
-                <span class="w-3 h-3 rounded-full" style="background:${s.color}"></span>
-                <div>
-                  <div class="text-sm font-bold text-[#4a3525]">${escapeHtml(s.name)}</div>
-                  <div class="text-xs text-[#7c634d]">已報更 ${sc} 日｜已確認 ${cc} 日</div>
-                </div>
-              </div>
-              ${extra}
-            </div>
-          `;
-        })
-        .join('');
-
-      const grid = document.getElementById('adminCalendarGrid');
-      const cells = getMonthDates(state.currentYear, state.currentMonth);
-      grid.innerHTML = cells
-        .map((day) => {
-          if (!day) return `<div class="calendar-cell bg-[#fbf7ef]/60 p-2"></div>`;
-          const key = formatDateKey(state.currentYear, state.currentMonth, day);
-          const subIds = (state.submissions[key] || []).filter((id) => state.adminFilterStaffId === 'ALL' || state.adminFilterStaffId === id);
-          const confIds = (state.confirmed[key] || []).filter((id) => state.adminFilterStaffId === 'ALL' || state.adminFilterStaffId === id);
-          const selected = state.selectedAdminDate === key;
-
-          return `
-            <button
-              type="button"
-              data-admin-date="${key}"
-              class="calendar-cell text-left p-2 flex flex-col justify-between hover:bg-[#f7e39c]/30 transition ${selected ? 'ring-2 ring-inset ring-[#4a3525] bg-[#f7e39c]/25' : ''}"
-            >
-              <div class="text-xs sm:text-sm font-bold text-[#4a3525] mb-1">${day}</div>
-              <div class="space-y-1 w-full">
-                ${confIds
-                  .map((sid) => {
-                    const s = getStaffById(sid);
-                    if (!s) return '';
-                    return `<div class="px-1.5 py-0.5 rounded text-[10px] font-semibold text-white truncate" style="background:${s.color}">✓ ${escapeHtml(s.name)}</div>`;
-                  })
-                  .join('')}
-                ${subIds
-                  .filter((sid) => !confIds.includes(sid))
-                  .map((sid) => {
-                    const s = getStaffById(sid);
-                    if (!s) return '';
-                    return `<div class="px-1.5 py-0.5 rounded text-[10px] font-semibold truncate border border-dashed" style="background:${hexToRgba(s.color, 0.12)};border-color:${s.color};color:${s.color}">? ${escapeHtml(s.name)}</div>`;
-                  })
-                  .join('')}
-              </div>
-            </button>
-          `;
-        })
-        .join('');
-
-      grid.querySelectorAll('[data-admin-date]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.selectedAdminDate = btn.dataset.adminDate;
-          saveState();
-          renderAdminStatsAndCalendar();
-          renderAdminSelectedDatePanel();
-        });
-      });
-    }
-
-    function renderAdminSelectedDatePanel() {
-      const key = state.selectedAdminDate;
-      const titleEl = document.getElementById('selectedDateTitle');
-      const badgeEl = document.getElementById('selectedDateBadge');
-      const panelEl = document.getElementById('selectedDatePanel');
-
-      if (!key) {
-        titleEl.textContent = '請點擊日期安排更期';
-        badgeEl.textContent = '0 人';
-        panelEl.innerHTML = `<p class="text-xs text-[#7c634d]">點擊左邊月曆任何一日，即可查看員工報更並確認當日更期。</p>`;
-        return;
-      }
-
-      const subIds = state.submissions[key] || [];
-      const confIds = state.confirmed[key] || [];
-      titleEl.textContent = `${key}（${SHIFT_LABEL}）`;
-      badgeEl.textContent = `已確認 ${confIds.length} 人`;
-
-      panelEl.innerHTML = `
-        <div class="text-xs font-semibold text-[#7c634d]">勾選要確認上班嘅員工：</div>
-        <div class="space-y-2">
-          ${state.staff
-            .map((s) => {
-              const isSub = subIds.includes(s.id);
-              const isConf = confIds.includes(s.id);
-              return `
-                <label class="flex items-center justify-between p-2.5 rounded-xl border border-[#e3d5be] bg-[#fbf7ef] cursor-pointer">
-                  <div class="flex items-center gap-2">
-                    <input type="checkbox" data-conf-sid="${s.id}" ${isConf ? 'checked' : ''} class="rounded border-[#6b4c35]" />
-                    <span class="w-2.5 h-2.5 rounded-full" style="background:${s.color}"></span>
-                    <span class="font-semibold text-[#4a3525]">${escapeHtml(s.name)}</span>
-                  </div>
-                  <span class="text-[11px] px-2 py-0.5 rounded-full ${isSub ? 'bg-[#f7e39c] text-[#4a3525] font-semibold' : 'text-[#a08872]'}">
-                    ${isSub ? '已報更' : '未報更'}
-                  </span>
-                </label>
-              `;
-            })
-            .join('')}
-        </div>
-      `;
-
-      panelEl.querySelectorAll('[data-conf-sid]').forEach((cb) => {
-        cb.addEventListener('change', () => {
-          const sid = cb.dataset.confSid;
-          const set = new Set(state.confirmed[key] || []);
-          if (cb.checked) set.add(sid);
-          else set.delete(sid);
-          if (set.size === 0) delete state.confirmed[key];
-          else state.confirmed[key] = Array.from(set);
-          saveState();
-          renderAdminStatsAndCalendar();
-          renderAdminSelectedDatePanel();
-        });
-      });
-    }
-
-    function renderStaffManagement() {
-      const container = document.getElementById('staffManagementList');
-      container.innerHTML = state.staff
-        .map(
-          (s) => `
-          <div class="flex items-center justify-between gap-2 p-3 rounded-xl border border-[#e3d5be] bg-[#fbf7ef]">
-            <div class="flex items-center gap-2 flex-1 min-w-0">
-              <input type="color" value="${s.color}" data-color-sid="${s.id}" class="staff-color-picker w-8 h-8 rounded cursor-pointer border-0 bg-transparent shrink-0" />
-              <input type="text" value="${escapeHtml(s.name)}" data-name-sid="${s.id}" class="staff-name-input w-full px-2.5 py-1.5 rounded-lg border border-[#e3d5be] bg-white text-sm font-semibold" />
-            </div>
-            ${
-              state.staff.length > 1
-                ? `<button type="button" data-remove-staff="${s.id}" class="remove-staff-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-50 shrink-0">刪除</button>`
-                : ''
-            }
-          </div>
-        `
-        )
-        .join('');
-
-      container.querySelectorAll('.staff-color-picker').forEach((picker) => {
-        picker.addEventListener('change', () => {
-          const s = getStaffById(picker.dataset.colorSid);
-          if (!s) return;
-          s.color = picker.value;
-          saveState();
-          renderAll();
-        });
-      });
-
-      container.querySelectorAll('.staff-name-input').forEach((input) => {
-        input.addEventListener('change', () => {
-          const s = getStaffById(input.dataset.nameSid);
-          if (!s || !input.value.trim()) return;
-          s.name = input.value.trim();
-          saveState();
-          renderAll();
-        });
-      });
-
-      container.querySelectorAll('.remove-staff-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const sid = btn.dataset.removeStaff;
-          state.staff = state.staff.filter((s) => s.id !== sid);
-          Object.keys(state.submissions).forEach((k) => {
-            state.submissions[k] = state.submissions[k].filter((x) => x !== sid);
-            if (!state.submissions[k].length) delete state.submissions[k];
-          });
-          Object.keys(state.confirmed).forEach((k) => {
-            state.confirmed[k] = state.confirmed[k].filter((x) => x !== sid);
-            if (!state.confirmed[k].length) delete state.confirmed[k];
-          });
-          staffDraft = structuredClone(state.submissions);
-          if (state.activeStaffId === sid) state.activeStaffId = state.staff[0]?.id || '';
-          if (state.adminFilterStaffId === sid) state.adminFilterStaffId = 'ALL';
-          saveState();
-          renderAll();
-        });
-      });
-    }
-
-    // ==================== 事件繫結 ====================
-    function bindEvents() {
-      document.getElementById('tabStaff').addEventListener('click', () => {
-        state.activeMode = 'staff';
-        staffDraft = structuredClone(state.submissions);
-        saveState();
-        renderAll();
-      });
-
-      document.getElementById('tabAdmin').addEventListener('click', () => {
-        state.activeMode = 'admin';
-        saveState();
-        renderAll();
-      });
-
-      document.getElementById('staffSubTabSubmit').addEventListener('click', () => {
-        state.staffSubTab = 'submit';
-        staffDraft = structuredClone(state.submissions);
-        renderAll();
-      });
-
-      document.getElementById('staffSubTabReleased').addEventListener('click', () => {
-        state.staffSubTab = 'released';
-        renderAll();
-      });
-
-      document.getElementById('prevMonthBtn').addEventListener('click', () => {
-        const d = new Date(state.currentYear, state.currentMonth - 1, 1);
-        state.currentYear = d.getFullYear();
-        state.currentMonth = d.getMonth();
-        state.selectedAdminDate = null;
-        staffDraft = structuredClone(state.submissions);
-        saveState();
-        renderAll();
-      });
-
-      document.getElementById('nextMonthBtn').addEventListener('click', () => {
-        const d = new Date(state.currentYear, state.currentMonth + 1, 1);
-        state.currentYear = d.getFullYear();
-        state.currentMonth = d.getMonth();
-        state.selectedAdminDate = null;
-        staffDraft = structuredClone(state.submissions);
-        saveState();
-        renderAll();
-      });
-
-      document.getElementById('jumpDec2026Btn').addEventListener('click', () => {
-        state.currentYear = 2026;
-        state.currentMonth = 11;
-        state.selectedAdminDate = null;
-        staffDraft = structuredClone(state.submissions);
-        saveState();
-        renderAll();
-      });
-
-      document.getElementById('jumpJan2027Btn').addEventListener('click', () => {
-        state.currentYear = 2027;
-        state.currentMonth = 0;
-        state.selectedAdminDate = null;
-        staffDraft = structuredClone(state.submissions);
-        saveState();
-        renderAll();
-      });
-
-      document.getElementById('staffQuickAddForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const input = document.getElementById('staffNewNameInput');
-        const name = input.value.trim();
-        if (!name) return;
-        const palette = ['#6b4c35', '#c4832c', '#5b7c65', '#9a5b4a', '#5b6c8c'];
-        const color = palette[state.staff.length % palette.length];
-        const id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`;
-        state.staff.push({ id, name, color });
-        state.activeStaffId = id;
-        input.value = '';
-        saveState();
-        renderAll();
-        showToast(`已新增兼職名字：${name}`);
-      });
-
-      document.getElementById('submitStaffBtn').addEventListener('click', () => {
-        const currentStaff = getStaffById(state.activeStaffId);
-        if (!currentStaff) return;
-        const prefix = `${monthKey()}-`;
-
-        // 只將該員工於本月嘅草稿寫入 state.submissions（保留其他人報更）
-        Object.keys(state.submissions).forEach((k) => {
-          if (!k.startsWith(prefix)) return;
-          state.submissions[k] = (state.submissions[k] || []).filter((id) => id !== currentStaff.id);
-          if (!state.submissions[k].length) delete state.submissions[k];
-        });
-        Object.entries(staffDraft).forEach(([k, arr]) => {
-          if (!k.startsWith(prefix)) return;
-          if (arr.includes(currentStaff.id)) {
-            const next = new Set(state.submissions[k] || []);
-            next.add(currentStaff.id);
-            state.submissions[k] = Array.from(next);
-          }
-        });
-
-        const nowStr = new Date().toLocaleString('zh-HK', { hour12: false });
-        state.submittedMeta[`${currentStaff.id}_${monthKey()}`] = nowStr;
-        saveState();
-
-        const banner = document.getElementById('staffSubmissionBanner');
-        document.getElementById('staffSubmissionBannerText').textContent = `${currentStaff.name} 已提交 ${monthKey()} 報更（${SHIFT_LABEL}），老闆後台已收到。`;
-        banner.classList.remove('hidden');
-        renderStaffSummary();
-        showToast('已提交報更！');
-      });
-
-      document.getElementById('dismissBannerBtn').addEventListener('click', () => {
-        document.getElementById('staffSubmissionBanner').classList.add('hidden');
-      });
-
-      // PIN 登入
-      document.getElementById('pinLoginForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const val = document.getElementById('pinInput').value.trim();
-        const errEl = document.getElementById('pinErrorText');
-        if (val === String(state.pin)) {
-          adminUnlocked = true;
-          errEl.classList.add('hidden');
-          document.getElementById('pinInput').value = '';
-          renderAll();
-          showToast('已解鎖老闆後台');
-        } else {
-          errEl.classList.remove('hidden');
-        }
-      });
-
-      document.getElementById('lockAdminBtn').addEventListener('click', () => {
-        adminUnlocked = false;
-        renderAll();
-      });
-
-      document.getElementById('copySubmissionsFromDraftBtn').addEventListener('click', () => {
-        const prefix = `${monthKey()}-`;
-        Object.entries(state.submissions).forEach(([k, arr]) => {
-          if (!k.startsWith(prefix)) return;
-          const set = new Set(state.confirmed[k] || []);
-          arr.forEach((id) => set.add(id));
-          state.confirmed[k] = Array.from(set);
-        });
-        saveState();
-        renderAdminStatsAndCalendar();
-        renderAdminSelectedDatePanel();
-        showToast('已帶入員工報更至確認清單');
-      });
-
-      document.getElementById('confirmReleaseBtn').addEventListener('click', () => {
-        const nowStr = new Date().toLocaleString('zh-HK', { hour12: false });
-        state.releases[monthKey()] = { released: true, releasedAt: nowStr };
-        saveState();
-        renderAll();
-        showToast(`已確認並發佈 ${monthKey()} 更期表！`);
-      });
-
-      document.getElementById('unreleaseBtn').addEventListener('click', () => {
-        state.releases[monthKey()] = { released: false, releasedAt: '' };
-        saveState();
-        renderAll();
-        showToast('已取消發佈本月更期表', 'info');
-      });
-
-      document.getElementById('toggleHoursPayCheckbox').addEventListener('change', (e) => {
-        state.showHoursAndPay = e.target.checked;
-        saveState();
-        renderAdminStatsAndCalendar();
-        renderStaffSummary();
-      });
-
-      document.getElementById('savePinBtn').addEventListener('click', () => {
-        const nextPin = document.getElementById('settingsPinInput').value.trim();
-        if (!nextPin) return;
-        state.pin = nextPin;
-        saveState();
-        showToast('已更新後台 PIN');
-      });
-
-      document.getElementById('addStaffForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const nameInput = document.getElementById('newStaffName');
-        const colorInput = document.getElementById('newStaffColor');
-        const name = nameInput.value.trim();
-        if (!name) return;
-        const id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`;
-        state.staff.push({ id, name, color: colorInput.value || '#8c6239' });
-        nameInput.value = '';
-        saveState();
-        renderAll();
-        showToast(`已新增員工 ${name}`);
-      });
-
-      document.getElementById('copyChineseReportBtn').addEventListener('click', () => {
-        const prefix = `${monthKey()}-`;
-        const lines = [`neomu neomu ${state.currentYear}年${state.currentMonth + 1}月已確認更期（${SHIFT_LABEL}）`, ''];
-        state.staff.forEach((s) => {
-          const dates = Object.entries(state.confirmed)
-            .filter(([k, arr]) => k.startsWith(prefix) && arr.includes(s.id))
-            .map(([k]) => k.slice(5))
-            .sort();
-          lines.push(`【${s.name}】${dates.length ? dates.join('、') : '無'}（共 ${dates.length} 日）`);
-        });
-        const ta = document.createElement('textarea');
-        ta.value = lines.join('\n');
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('已複製繁體中文更期清單');
-      });
-
-      document.getElementById('exportCsvBtn').addEventListener('click', () => {
-        const prefix = `${monthKey()}-`;
-        const rows = [['日期', '更期', '員工']];
-        Object.entries(state.confirmed)
-          .filter(([k]) => k.startsWith(prefix))
-          .sort((a, b) => a[0].localeCompare(b[0]))
-          .forEach(([k, arr]) => {
-            arr.forEach((sid) => {
-              const s = getStaffById(sid);
-              if (s) rows.push([k, SHIFT_LABEL, s.name]);
-            });
-          });
-        const csv = '\uFEFF' + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `neomu_neomu_更期_${monthKey()}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('已匯出 CSV');
-      });
-
-      document.getElementById('exportJsonBtn').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `neomu_neomu_backup_${monthKey()}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('已匯出 JSON 備份');
-      });
-
-      document.getElementById('importJsonInput').addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const parsed = JSON.parse(String(reader.result || '{}'));
-            state = { ...structuredClone(DEFAULT_STATE), ...parsed };
-            staffDraft = structuredClone(state.submissions);
-            saveState();
-            renderAll();
-            showToast('已匯入備份資料');
-          } catch {
-            showToast('JSON 格式無效', 'error');
-          }
         };
-        reader.readAsText(file);
-        e.target.value = '';
-      });
-
-      document.getElementById('resetDemoBtn').addEventListener('click', () => {
-        state = structuredClone(DEFAULT_STATE);
-        staffDraft = structuredClone(state.submissions);
-        adminUnlocked = false;
-        saveState();
-        renderAll();
-        showToast('已重設為示範資料', 'info');
-      });
+        el.appendChild(btn);
+      }
     }
 
-    bindEvents();
-    renderAll();
+    async function submitStaffData() {
+      const staff = staffSelect.value;
+      const month = getMonthKey();
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'submit',
+          month,
+          staff_name: staff,
+          submitted_dates: Array.from(selectedStaffDates).sort()
+        })
+      });
+      const data = await res.json();
+      document.getElementById('staffMsg').textContent = data.ok ? '已提交報更，老闆後台會收到。' : '提交失敗，請再試。';
+    }
+
+    async function loadPublishedData() {
+      const month = getMonthKey();
+      const map = {};
+      for (const name of STAFF_LIST) {
+        const res = await fetch(`${API_URL}?mode=staff&month=${encodeURIComponent(month)}&staff=${encodeURIComponent(name)}`);
+        const data = await res.json();
+        (data.confirmed_dates || []).forEach(dt => {
+          map[dt] = map[dt] || [];
+          map[dt].push(name);
+        });
+      }
+      const { year, month: m, firstDow, total } = daysInMonth(month);
+      const el = document.getElementById('publishedCalendar');
+      el.innerHTML = DOW.map(d => `<div class="dow">${d}</div>`).join('');
+      for (let i = 0; i < firstDow; i++) el.innerHTML += `<div class="day empty"></div>`;
+      for (let d = 1; d <= total; d++) {
+        const key = fmtDate(year, m, d);
+        const names = map[key] || [];
+        const badges = names.map(n => `<span class="badge ${n === 'Janis' ? 'b-janis' : 'b-marcus'}">${n}</span>`).join('');
+        el.innerHTML += `<div class="day"><strong>${d}</strong><div>${badges}</div></div>`;
+      }
+      document.getElementById('pubMsg').textContent = `${month} 已確認更期表`;
+    }
+
+    async function unlockAdmin() {
+      adminPin = document.getElementById('pinInput').value.trim();
+      await loadAdminData();
+    }
+
+    async function loadAdminData() {
+      const month = getMonthKey();
+      const res = await fetch(`${API_URL}?mode=admin&month=${encodeURIComponent(month)}&pin=${encodeURIComponent(adminPin)}`);
+      const data = await res.json();
+      if (!data.ok) {
+        document.getElementById('adminMsg').textContent = 'PIN 錯誤。';
+        return;
+      }
+      adminUnlocked = true;
+      adminRecords = data.records || {};
+      confirmedDraft = {
+        Janis: new Set((adminRecords.Janis && adminRecords.Janis.confirmed_dates) || []),
+        Marcus: new Set((adminRecords.Marcus && adminRecords.Marcus.confirmed_dates) || [])
+      };
+      document.getElementById('pinRow').classList.add('hidden');
+      document.getElementById('adminWorkspace').classList.remove('hidden');
+      renderAdminCalendar();
+    }
+
+    function renderAdminCalendar() {
+      const { year, month, firstDow, total } = daysInMonth(getMonthKey());
+      const subJ = new Set((adminRecords.Janis && adminRecords.Janis.submitted_dates) || []);
+      const subM = new Set((adminRecords.Marcus && adminRecords.Marcus.submitted_dates) || []);
+      const el = document.getElementById('adminCalendar');
+      el.innerHTML = DOW.map(d => `<div class="dow">${d}</div>`).join('');
+      for (let i = 0; i < firstDow; i++) el.innerHTML += `<div class="day empty"></div>`;
+
+      for (let d = 1; d <= total; d++) {
+        const key = fmtDate(year, month, d);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'day';
+        const hints = [
+          subJ.has(key) ? '報:J' : '',
+          subM.has(key) ? '報:M' : '',
+          confirmedDraft.Janis.has(key) ? '<span class="badge b-janis">Janis</span>' : '',
+          confirmedDraft.Marcus.has(key) ? '<span class="badge b-marcus">Marcus</span>' : ''
+        ].filter(Boolean).join(' ');
+        btn.innerHTML = `<strong>${d}</strong><div style="font-size:11px">${hints}</div>`;
+        btn.onclick = () => {
+          // 循環切換：無 -> Janis -> Marcus -> 兩者 -> 無
+          const hasJ = confirmedDraft.Janis.has(key);
+          const hasM = confirmedDraft.Marcus.has(key);
+          if (!hasJ && !hasM) { confirmedDraft.Janis.add(key); }
+          else if (hasJ && !hasM) { confirmedDraft.Janis.delete(key); confirmedDraft.Marcus.add(key); }
+          else if (!hasJ && hasM) { confirmedDraft.Janis.add(key); }
+          else { confirmedDraft.Janis.delete(key); confirmedDraft.Marcus.delete(key); }
+          renderAdminCalendar();
+        };
+        el.appendChild(btn);
+      }
+    }
+
+    async function publishSchedule() {
+      const month = getMonthKey();
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'publish',
+          month,
+          pin: adminPin,
+          confirmed_by_staff: {
+            Janis: Array.from(confirmedDraft.Janis).sort(),
+            Marcus: Array.from(confirmedDraft.Marcus).sort()
+          }
+        })
+      });
+      const data = await res.json();
+      document.getElementById('adminMsg').textContent = data.ok ? '已發佈更期表，兼職可喺「已確認更期表」睇到。' : '發佈失敗。';
+    }
+
+    document.getElementById('tabStaff').onclick = () => setTab('staff');
+    document.getElementById('tabPublished').onclick = () => setTab('published');
+    document.getElementById('tabAdmin').onclick = () => setTab('admin');
+    document.getElementById('reloadStaffBtn').onclick = loadStaffData;
+    document.getElementById('submitBtn').onclick = submitStaffData;
+    document.getElementById('unlockBtn').onclick = unlockAdmin;
+    document.getElementById('publishBtn').onclick = publishSchedule;
+    monthInput.onchange = () => setTab(currentView);
+    staffSelect.onchange = loadStaffData;
+
+    loadStaffData();
   </script>
 </body>
 </html>
