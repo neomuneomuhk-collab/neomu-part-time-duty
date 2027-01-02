@@ -213,11 +213,11 @@
       const res = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
+       body: JSON.stringify({
           action: 'submit',
           month,
-          staff_name: staff,
-          submitted_dates: Array.from(selectedStaffDates).sort()
+          staff,
+          dates: Array.from(selectedStaffDates).sort()
         })
       });
       const data = await res.json();
